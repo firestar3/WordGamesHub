@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fluster</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,700;1,500&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg: #f7f6f2;
+  --surface: #ffffff;
+  --border: #e2ded5;
+  --text: #2f2d2b;
+  --muted: #8c887d;
+  --dim: #f0ece4;
+  --primary: #d47a55; /* Warm terracotta */
+  --primary-dim: #fcede8;
+  --hit: #5a9671; /* Natural sage green */
+  --hit-dim: #e8f2ec;
+  --bad: #c26161; /* Soft rose */
+  --bad-dim: #f7e6e6;
+  --shadow: 0 6px 16px rgba(0,0,0,0.04);
+}
+body{background:var(--bg);color:var(--text);font-family:'Nunito',sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:2rem 1rem 5rem}
+header{text-align:center;margin-bottom:2.5rem}
+.logo{font-family:'Lora',serif;font-size:3rem;font-weight:700;letter-spacing:-0.02em;color:var(--text);transition:opacity 0.2s; cursor:pointer;}
+.logo:hover{opacity:0.8;}
+.logo em{color:var(--primary);font-style:italic}
+.sub{font-size:0.8rem;color:var(--muted);letter-spacing:0.1em;margin-top:0.4rem;text-transform:uppercase;font-weight:700;}
+.game{width:100%;max-width:540px}
+
+/* Home Page Styles */
+.home-panel {display:flex;flex-direction:column;gap:1.2rem;align-items:center;animation:fadeIn 0.4s ease;}
+.mode-card {width:100%;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1.5rem;display:flex;justify-content:space-between;align-items:center;transition:all 0.2s ease;cursor:pointer;box-shadow:var(--shadow);}
+.mode-card:hover {border-color:var(--primary);transform:translateY(-3px);box-shadow:0 8px 20px rgba(212,122,85,0.12);}
+.mode-info {display:flex;flex-direction:column;gap:0.3rem;}
+.mode-title {font-family:'Lora',serif;font-size:1.4rem;font-weight:700;color:var(--text);}
+.mode-desc {font-size:0.85rem;color:var(--muted);font-weight:600;}
+.mode-record {text-align:right;}
+.record-val {font-size:1.8rem;font-weight:800;color:var(--primary);}
+.record-label {font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;font-weight:700;}
+
+/* Game Styles */
+.top-bar{display:flex;gap:12px;margin-bottom:1.5rem;align-items:stretch}
+.sc{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:0.8rem 1rem;flex:1;text-align:center;box-shadow:var(--shadow);}
+.sc-val{font-size:1.6rem;font-weight:800;color:var(--primary)}
+.sc-label{font-size:0.65rem;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-top:4px;font-weight:700;}
+.timer-box{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:0.8rem 1rem;min-width:100px;text-align:center;position:relative;overflow:hidden;box-shadow:var(--shadow);}
+.timer-bar{position:absolute;bottom:0;left:0;height:4px;background:var(--hit);transition:width 1s linear,background 0.3s}
+.timer-val{font-size:1.6rem;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--text);transition:color 0.3s}
+.timer-val.warn{color:var(--primary)}
+.timer-val.danger{color:var(--bad)}
+.timer-label{font-size:0.65rem;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-top:4px;font-weight:700;}
+.bonus-badge {position:absolute;top:6px;right:6px;font-size:0.6rem;background:var(--primary-dim);color:var(--primary);padding:2px 6px;border-radius:10px;font-weight:800;animation:pop 0.3s ease;}
+
+.chain-wrap{margin-bottom:1.5rem;display:flex;flex-direction:column;gap:8px}
+.chain-item{display:flex;align-items:center;gap:12px;padding:0.7rem 1.2rem;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);animation:slideUp 0.25s ease}
+@keyframes slideUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pop{0%{transform:scale(0.9)}50%{transform:scale(1.1)}100%{transform:scale(1)}}
+
+.chain-item.seed{border-color:var(--primary-dim);background:var(--primary-dim);}
+.chain-item.latest{border-color:var(--hit);background:var(--hit-dim);}
+.chain-letters{display:flex;gap:6px}
+.cl{width:36px;height:42px;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:1.1rem;border-radius:8px;background:var(--dim);color:var(--muted);border:1px solid transparent}
+.cl.kept{background:var(--hit-dim);color:var(--hit);border-color:rgba(90,150,113,0.3);}
+.cl.changed{background:var(--bad-dim);color:var(--bad);border-color:rgba(194,97,97,0.3);}
+.cl.seed-letter{background:rgba(212,122,85,0.15);color:var(--primary);border-color:rgba(212,122,85,0.3);}
+.chain-idx{font-family:'JetBrains Mono',monospace;font-size:0.75rem;color:var(--muted);min-width:20px;text-align:right;font-weight:700;}
+
+.input-area{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1.5rem;position:relative;box-shadow:var(--shadow);}
+.loading-overlay {position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(255,255,255,0.85);border-radius:16px;display:none;align-items:center;justify-content:center;font-weight:800;color:var(--primary);z-index:10;backdrop-filter:blur(2px);}
+.loading-overlay.active {display:flex;}
+.current-target{margin-bottom:1.2rem}
+.ct-label{font-size:0.7rem;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.6rem;font-weight:700;}
+.ct-letters{display:flex;gap:6px}
+.ctl{width:46px;height:54px;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:1.5rem;border-radius:10px;background:var(--dim);color:var(--text);border:1px solid var(--border)}
+.rule-hint{font-size:0.85rem;color:var(--muted);margin-bottom:1.2rem;line-height:1.5;font-weight:600;}
+.rule-hint strong{color:var(--primary);font-weight:800}
+
+.input-row{display:flex;gap:10px}
+#wi{flex:1;font-family:'JetBrains Mono',monospace;font-size:1.3rem;font-weight:700;padding:0.8rem 1rem;border-radius:10px;background:var(--bg);color:var(--text);border:1px solid var(--border);outline:none;letter-spacing:0.1em;text-transform:uppercase;transition:all 0.2s}
+#wi:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-dim);}
+#wi.err{border-color:var(--bad);background:var(--bad-dim);animation:shake 0.3s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+.go-btn{font-family:'Nunito',sans-serif;font-weight:800;font-size:0.9rem;padding:0.8rem 1.4rem;border-radius:10px;background:var(--primary);color:#fff;border:none;cursor:pointer;letter-spacing:0.04em;transition:all 0.2s;box-shadow:0 4px 10px rgba(212,122,85,0.25);}
+.go-btn:hover{background:#c06b49;transform:translateY(-1px);}
+.go-btn:disabled{opacity:0.6;cursor:not-allowed;transform:none;box-shadow:none;}
+
+.err-msg{font-size:0.8rem;color:var(--bad);margin-top:0.6rem;min-height:1.2em;font-weight:700;}
+.preview-row{display:flex;gap:6px;margin-top:0.8rem;align-items:center;min-height:38px}
+.op-label{font-size:0.65rem;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-right:6px;font-weight:700;}
+.opl{width:36px;height:40px;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:1rem;border-radius:8px;background:var(--dim);color:var(--muted);border:1px solid transparent;transition:all 0.1s}
+.opl.kept{background:var(--hit-dim);color:var(--hit);border-color:rgba(90,150,113,0.3);}
+.opl.changed{background:var(--bad-dim);color:var(--bad);border-color:rgba(194,97,97,0.3);}
+.change-count{font-weight:800;font-size:0.8rem;margin-left:10px}
+.change-count.good{color:var(--hit)}
+.change-count.bad{color:var(--bad)}
+
+.dead-panel{text-align:center;padding:2rem 1.5rem 1rem;animation:slideUp 0.35s ease;background:var(--surface);border-radius:16px;box-shadow:var(--shadow);border:1px solid var(--border);}
+.dead-panel h2{font-family:'Lora',serif;font-size:2rem;font-weight:700;margin-bottom:0.5rem;color:var(--text);}
+.dead-sub{color:var(--muted);font-size:0.9rem;margin-bottom:1.5rem;line-height:1.6;font-weight:600;}
+.hint-box {background:var(--hit-dim);border:1px solid rgba(90,150,113,0.2);color:var(--hit);padding:0.8rem;border-radius:10px;font-size:0.9rem;margin-bottom:1.5rem;font-weight:600;}
+.hint-box strong {font-family:'JetBrains Mono',monospace;font-size:1.05rem;}
+.final-scores{display:flex;justify-content:center;gap:3rem;margin-bottom:1.8rem}
+.fs-val{font-size:2.4rem;font-weight:800;color:var(--primary)}
+.fs-label{font-size:0.65rem;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-top:4px;font-weight:700;}
+.chain-replay{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:1.8rem;padding:1.5rem;background:var(--bg);border-radius:12px;border:1px solid var(--border);}
+.cr-word{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:0.85rem;padding:6px 12px;background:var(--surface);border:1px solid var(--border);border-radius:20px;color:var(--text);box-shadow:0 2px 4px rgba(0,0,0,0.02);}
+.cr-word.seed-w{background:var(--primary-dim);border-color:var(--primary);color:var(--primary)}
+
+.action-btns{display:flex;gap:12px;justify-content:center;}
+.btn-secondary{font-family:'Nunito',sans-serif;font-weight:800;font-size:0.9rem;padding:0.8rem 1.5rem;border-radius:10px;background:var(--surface);color:var(--text);border:1px solid var(--border);cursor:pointer;transition:all 0.2s;}
+.btn-secondary:hover{border-color:var(--primary);color:var(--primary);transform:translateY(-1px);}
+
+.how{font-size:0.8rem;color:var(--muted);line-height:1.6;margin-top:1.5rem;padding-top:1.2rem;border-top:1px solid var(--border);font-weight:600;}
+.legend{display:flex;gap:1.2rem;margin-top:0.5rem}
+.leg{display:flex;align-items:center;gap:6px;font-size:0.75rem;color:var(--muted);font-weight:700;}
+.leg-dot{width:12px;height:12px;border-radius:4px}
+.give-up-btn {font-family:'Nunito',sans-serif;font-weight:700;font-size:0.75rem;padding:0.4rem 1rem;border-radius:8px;background:var(--bg);color:var(--muted);border:1px solid var(--border);cursor:pointer;transition:all 0.2s;}
+.give-up-btn:hover {background:var(--bad-dim);color:var(--bad);border-color:rgba(194,97,97,0.3);}
+</style>
+</head>
+<body>
+<header>
+  <div style="position:absolute; top: 2rem; left: 2rem;">
+    <a href="index.html" style="text-decoration:none; color:var(--muted); font-weight:700; font-size:0.9rem; border:1px solid var(--border); padding:0.5rem 1rem; border-radius:8px; background:var(--surface);">← Hub</a>
+  </div>
+  <div class="logo" onclick="showHome()">Fluster</div>
+  <div class="sub" id="header-sub">Select a mode to play</div>
+</header>
+<div class="game" id="game"></div>
+
+<script>
+// Extended common word list (acts as starting seeds AND a dictionary for generating hints)
+const COMMON_WORDS_STRING = "ABOUT,AFTER,AGAIN,APPLE,AUDIO,BASIC,BEACH,BLACK,BLAME,BLIND,BLOOD,BOARD,BRAIN,BREAD,BROWN,BUILD,CAUSE,CHAIR,CHEAP,CHIEF,CHILD,CLEAN,CLOCK,CLOUD,COVER,CREAM,CROSS,CROWD,DANCE,DEATH,DREAM,DRINK,EARTH,EMPTY,EQUAL,ERROR,EVENT,EXACT,EXIST,FAITH,FALSE,FAULT,FIGHT,FINAL,FIRST,FLASH,FLUID,FOCUS,FORCE,FRAME,FRONT,FRUIT,GLASS,GRANT,GRASS,GREEN,GROUP,GUIDE,HEART,HEAVY,HORSE,HOTEL,HOUSE,IMAGE,INDEX,INNER,INPUT,ISSUE,JAPAN,JUDGE,KNIFE,LAUGH,LEARN,LEVEL,LIGHT,LIMIT,LOCAL,LOGIC,MAJOR,MARCH,MATCH,METAL,MODEL,MONEY,MONTH,MOTOR,MOUTH,MUSIC,NIGHT,NOISE,NORTH,NOVEL,NURSE,OFFER,ORDER,OTHER,OWNER,PANEL,PAPER,PARTY,PEACE,PHASE,PHONE,PHOTO,PIECE,PILOT,PLACE,PLANT,POINT,POWER,PRICE,PRIDE,PRIZE,PROOF,QUEEN,QUICK,QUIET,RADIO,RAISE,RANGE,RATIO,REACH,RIGHT,RIVER,ROUGH,ROUND,ROUTE,SCALE,SCENE,SENSE,SHAPE,SHARE,SHIRT,SHOCK,SIGHT,SKILL,SLEEP,SMILE,SMITH,SMOKE,SOLID,SOUND,SOUTH,SPACE,SPEED,SPORT,SQUAD,STAGE,STAND,START,STATE,STEAM,STEEL,STOCK,STONE,STORE,STUDY,STUFF,STYLE,SUGAR,TABLE,TASTE,TEACH,TERMS,THEME,THICK,THING,THINK,THIRD,TOUCH,TRACK,TRAIN,TREAT,TRUST,TRUTH,UNCLE,UNION,UNITY,VALUE,VIDEO,VISIT,VOICE,WATCH,WATER,WHILE,WHITE,WHOLE,WOMAN,WORLD,YOUTH,CRANE,STARE,SLATE,ROAST,GHOST,BLAST,CRASH,TRICK,BRICK,BLOCK,FLOCK,SMACK,SNACK,SNAKE,SHAKE,SHAME,FLAME,CRIME,CHIME,CHASE,GRAZE,CRAZE,BRAVE,CRAVE,GRAVE,GROVE,GLOVE,SHOVE,SHORE,SPARE,SNARE,STAKE,SKATE,PLATE,TRACE,GRACE,SPICE,BRIDE,GLIDE,SLIDE,SLICE,SPINE,SWINE,TWINE,THANK,BLANK,FLANK,PLANK,CRANK,FRANK,PRANK,BRINK,BRING,STING,SLING,SWING";
+const WORD_LIST = [...new Set(COMMON_WORDS_STRING.split(','))]; // Unique
+
+const MODES = {
+  normal: { id: 'normal', name: 'Normal', time: 20, changes: 1 },
+  hard: { id: 'hard', name: 'Hard', time: 20, changes: 2 }
+};
+
+let currentState = 'home';
+let currentMode = null;
+let seed, chain, usedWords, dead, timedOut, timeLeft, timerId, isCheckingWord;
+let bonusTime = 0;
+let currentRoundMaxTime = 0;
+
+
+function getRecord(modeId) { return parseInt(localStorage.getItem('fluster_record_' + modeId) || '0'); }
+function setRecord(modeId, score) {
+  const currentRecord = getRecord(modeId);
+  if (score > currentRecord) {
+    localStorage.setItem('fluster_record_' + modeId, score);
+    return true; 
+  }
+  return false;
+}
+
+function countChanged(a, b) {
+  if (a.length !== b.length) return -1;
+  let d = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) d++; return d;
+}
+function getKeptPos(a, b) {
+  const k = []; for (let i = 0; i < a.length; i++) if (a[i] === b[i]) k.push(i); return k;
+}
+function currentWord() { return chain.length > 0 ? chain[chain.length - 1].word : seed; }
+
+function startTimer() {
+  clearInterval(timerId);
+  timeLeft = MODES[currentMode].time + bonusTime;
+  currentRoundMaxTime = timeLeft;
+  tickTimer();
+  timerId = setInterval(() => {
+    if (isCheckingWord) return;
+    timeLeft--;
+    tickTimer();
+    if (timeLeft <= 0) {
+      clearInterval(timerId);
+      dead = true;
+      timedOut = true;
+      endGame();
+    }
+  }, 1000);
+}
+
+function tickTimer() {
+  const tv = document.getElementById('timer-val');
+  const tb = document.getElementById('timer-bar');
+  if (!tv || !tb) return;
+  const timeLimit = MODES[currentMode].time; // Use base time to determine colors
+  
+  tv.textContent = timeLeft;
+  tv.className = 'timer-val' + (timeLeft <= (timeLimit/4) ? ' danger' : timeLeft <= (timeLimit/2) ? ' warn' : '');
+  
+  const pct = Math.max(0, Math.round((timeLeft / currentRoundMaxTime) * 100));
+  tb.style.width = pct + '%';
+  tb.style.background = timeLeft <= (timeLimit/4) ? 'var(--bad)' : timeLeft <= (timeLimit/2) ? 'var(--primary)' : 'var(--hit)';
+}
+
+function showHome() {
+  clearInterval(timerId);
+  currentState = 'home';
+  document.getElementById('header-sub').textContent = 'Select a mode to play';
+  const g = document.getElementById('game');
+  
+  let html = `<div class="home-panel">`;
+  Object.values(MODES).forEach(mode => {
+    const record = getRecord(mode.id);
+    html += `
+      <div class="mode-card" onclick="startGame('${mode.id}')">
+        <div class="mode-info">
+          <div class="mode-title">${mode.name}</div>
+          <div class="mode-desc">Change ${mode.changes} letter${mode.changes > 1 ? 's' : ''} · ${mode.time}s base time</div>
+        </div>
+        <div class="mode-record">
+          <div class="record-val">${record}</div>
+          <div class="record-label">Best</div>
+        </div>
+      </div>
+    `;
+  });
+  html += `</div>`;
+  g.innerHTML = html;
+}
+
+function startGame(modeId) {
+  if (!modeId && currentMode) modeId = currentMode;
+  currentMode = modeId;
+  currentState = 'playing';
+  
+  document.getElementById('header-sub').textContent = `${MODES[modeId].name} Mode`;
+  
+  clearInterval(timerId);
+  do {
+    seed = WORD_LIST[Math.floor(Math.random() * WORD_LIST.length)];
+    usedWords = new Set([seed]);
+  } while (!findHintWord(seed));
+  chain = [];
+  dead = false;
+  timedOut = false;
+  isCheckingWord = false;
+  bonusTime = 0;
+  
+  renderGame();
+  startTimer();
+  setTimeout(() => { const e = document.getElementById('wi'); if (e) e.focus(); }, 50);
+}
+
+async function isValidWordAPI(word) {
+  try {
+    const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word}`);
+    return res.ok;
+  } catch(e) {
+    return true; // Fallback so gameplay isn't bricked
+  }
+}
+
+// Looks for a valid next word from our local array to act as a hint
+function findHintWord(cur) {
+  const req = MODES[currentMode].changes;
+  for(let w of WORD_LIST) {
+    if(!usedWords.has(w) && countChanged(cur, w) === req) return w;
+  }
+  return null; 
+}
+
+async function tryWord() {
+  if (isCheckingWord) return;
+  const wi = document.getElementById('wi'); if (!wi) return;
+  const val = wi.value.toUpperCase().trim();
+  const pv = document.getElementById('overlap-preview');
+  
+  if (!val) return;
+  if (val.length !== 5) { showErr('Must be exactly 5 letters.'); flash('err'); return; }
+  if (!/^[A-Z]+$/.test(val)) { showErr('Letters only.'); flash('err'); return; }
+  if (usedWords.has(val)) { showErr('Already used that word.'); flash('err'); return; }
+  
+  const changesReq = MODES[currentMode].changes;
+  const changed = countChanged(currentWord(), val);
+  if (changed !== changesReq) { 
+    showErr(`${changed} letter${changed === 1 ? '' : 's'} changed — need exactly ${changesReq}.`); 
+    flash('err'); 
+    return; 
+  }
+
+  isCheckingWord = true;
+  document.getElementById('loading-overlay').classList.add('active');
+  wi.disabled = true;
+
+  const isValid = await isValidWordAPI(val);
+  
+  isCheckingWord = false;
+  
+  const newWi = document.getElementById('wi');
+  const newOverlay = document.getElementById('loading-overlay');
+  if (newOverlay) newOverlay.classList.remove('active');
+  if (newWi) {
+    newWi.disabled = false;
+    newWi.focus();
+  }
+
+  if (dead) return; 
+
+  if (!isValid) {
+    showErr(`"${val}" not recognized in dictionary.`);
+    if (newWi) newWi.value = '';
+    flash('err');
+    if (pv) pv.innerHTML = '';
+    return;
+  }
+
+  // Calculate bonus time (1/3 of remaining time rounded)
+  bonusTime = Math.round(timeLeft / 3);
+
+  if (newWi) newWi.value = '';
+  if (pv) pv.innerHTML = '';
+  chain.push({ word: val, kept: getKeptPos(currentWord(), val) });
+  usedWords.add(val);
+  
+  if (!findHintWord(val)) {
+    let newWord;
+    let attempts = 0;
+    let found = false;
+    while(attempts < 1000) {
+      newWord = WORD_LIST[Math.floor(Math.random() * WORD_LIST.length)];
+      if (!usedWords.has(newWord) && findHintWord(newWord)) {
+        found = true;
+        break;
+      }
+      attempts++;
+    }
+    if (found) {
+      chain.push({ word: newWord, kept: [], isSeed: true });
+      usedWords.add(newWord);
+      showErr("No words possible! Word changed automatically.");
+    } else {
+      showErr('');
+    }
+  } else {
+    showErr('');
+  }
+  
+  renderGame();
+  startTimer();
+  setTimeout(() => { const e = document.getElementById('wi'); if (e) e.focus(); }, 50);
+}
+
+function giveUp() { clearInterval(timerId); dead = true; timedOut = false; endGame(); }
+function showErr(m) { const e = document.getElementById('errmsg'); if (e) e.textContent = m; }
+function flash(cls) { const wi = document.getElementById('wi'); if (!wi) return; wi.classList.add(cls); setTimeout(() => wi.classList.remove(cls), 400); }
+
+function updatePreview() {
+  const wi = document.getElementById('wi'); if (!wi) return;
+  const val = wi.value.toUpperCase();
+  const pv = document.getElementById('overlap-preview'); if (!pv) return;
+  const cur = currentWord();
+  const req = MODES[currentMode].changes;
+  
+  if (!val || val.length !== 5) { pv.innerHTML = ''; return; }
+  const changed = countChanged(cur, val);
+  let html = `<span class="op-label">preview</span>`;
+  for (let i = 0; i < 5; i++) {
+    const same = cur[i] === val[i];
+    html += `<div class="opl ${same ? 'kept' : val[i] ? 'changed' : ''}">${val[i] || '·'}</div>`;
+  }
+  html += `<span class="change-count ${changed === req ? 'good' : 'bad'}">${changed}/${req} changed</span>`;
+  pv.innerHTML = html;
+}
+
+function endGame() {
+  currentState = 'dead';
+  const g = document.getElementById('game');
+  const score = chain.filter(c => !c.isSeed).length;
+  const isNewRecord = setRecord(currentMode, score);
+  const best = getRecord(currentMode);
+  
+  const hintWord = findHintWord(currentWord());
+  const hintHtml = hintWord ? `<div class="hint-box">You could have used: <strong>${hintWord}</strong></div>` : '';
+
+  const allHtml = [];
+  allHtml.push(`<div class="cr-word seed-w">${seed}</div>`);
+  for (let c of chain) {
+    if (c.isSeed) {
+      allHtml.push(`<span style="color:var(--muted);font-size:0.8rem;align-self:center;font-style:italic;">(changed)</span>`);
+      allHtml.push(`<div class="cr-word seed-w">${c.word}</div>`);
+    } else {
+      allHtml.push(`<span style="color:var(--border);font-size:0.9rem;align-self:center;font-weight:bold;">→</span>`);
+      allHtml.push(`<div class="cr-word">${c.word}</div>`);
+    }
+  }
+
+  const msg = score === 0 ? 'No chain built' : score >= 10 ? 'Brilliant run!' : score >= 5 ? 'Solid chain!' : 'Good try!';
+  
+  g.innerHTML = `
+    <div class="dead-panel">
+      <h2>${msg}</h2>
+      <div class="dead-sub">Seed word was <strong>${seed}</strong></div>
+      ${hintHtml}
+      <div class="final-scores">
+        <div><div class="fs-val">${score}</div><div class="fs-label">chain length</div></div>
+        <div><div class="fs-val" style="color: ${isNewRecord ? 'var(--hit)' : 'var(--text)'}">${best}</div><div class="fs-label">${isNewRecord ? 'NEW RECORD!' : 'best score'}</div></div>
+      </div>
+      <div class="chain-replay">
+        ${allHtml.join('')}
+      </div>
+      <div class="action-btns">
+        <button class="go-btn" onclick="startGame()">Play Again</button>
+        <button class="btn-secondary" onclick="showHome()">Menu</button>
+      </div>
+    </div>`;
+}
+
+function renderGame() {
+  const g = document.getElementById('game');
+  if (currentState !== 'playing') return;
+
+  const cur = currentWord();
+  const score = chain.filter(c => !c.isSeed).length;
+  const displayChain = [{ word: seed, kept: [], isSeed: true }, ...chain];
+  const show = displayChain.slice(-4); // show last 4
+  const modeInfo = MODES[currentMode];
+
+  const chainHTML = show.map((item, si) => {
+    const isLatest = !item.isSeed && si === show.length - 1;
+    const letters = item.word.split('').map((l, i) => {
+      const cls = item.isSeed ? 'seed-letter' : item.kept.includes(i) ? 'kept' : 'changed';
+      return `<div class="cl ${cls}">${l}</div>`;
+    }).join('');
+    
+    let idx = '·';
+    if (!item.isSeed) {
+      idx = chain.filter(c => !c.isSeed).findIndex(c => c.word === item.word) + 1;
+    }
+    
+    return `<div class="chain-item ${item.isSeed ? 'seed' : ''} ${isLatest ? 'latest' : ''}">
+      <span class="chain-idx">${idx}</span>
+      <div class="chain-letters">${letters}</div>
+    </div>`;
+  }).join('');
+
+  const lockedHTML = cur.split('').map(l => `<div class="ctl">${l}</div>`).join('');
+  const timerPct = currentRoundMaxTime ? Math.max(0, Math.round((timeLeft / currentRoundMaxTime) * 100)) : 100;
+  
+  // Base timer colors
+  const timerCls = timeLeft <= (modeInfo.time/4) ? ' danger' : timeLeft <= (modeInfo.time/2) ? ' warn' : '';
+  const barColor = timeLeft <= (modeInfo.time/4) ? 'var(--bad)' : timeLeft <= (modeInfo.time/2) ? 'var(--primary)' : 'var(--hit)';
+
+  g.innerHTML = `
+    <div class="top-bar">
+      <div class="sc"><div class="sc-val">${score}</div><div class="sc-label">chain</div></div>
+      <div class="sc"><div class="sc-val" style="font-size:1.2rem;letter-spacing:0.05em">${cur}</div><div class="sc-label">current word</div></div>
+      <div class="timer-box">
+        ${bonusTime > 0 ? `<div class="bonus-badge">+${bonusTime}s</div>` : ''}
+        <div class="timer-bar" id="timer-bar" style="width:${timerPct}%;background:${barColor}"></div>
+        <div class="timer-val${timerCls}" id="timer-val">${timeLeft}</div>
+        <div class="timer-label">seconds</div>
+      </div>
+    </div>
+    <div class="chain-wrap">${chainHTML}</div>
+    <div class="input-area">
+      <div class="loading-overlay" id="loading-overlay">Checking dictionary...</div>
+      <div class="current-target">
+        <div class="ct-label">Change exactly ${modeInfo.changes} letter${modeInfo.changes>1?'s':''} from</div>
+        <div class="ct-letters">${lockedHTML}</div>
+      </div>
+      <div class="rule-hint">Type a valid 5-letter word changing <strong>exactly ${modeInfo.changes} letter${modeInfo.changes>1?'s':''}</strong>. Quick solves add 1/3 of your remaining time to the next round!</div>
+      <div class="input-row">
+        <input id="wi" type="text" maxlength="5" placeholder="?????" autocomplete="off" autocorrect="off" spellcheck="false" />
+        <button class="go-btn" onclick="tryWord()">Enter</button>
+      </div>
+      <div class="err-msg" id="errmsg"></div>
+      <div class="preview-row" id="overlap-preview"></div>
+      <div style="margin-top:1.2rem;display:flex;gap:10px;align-items:center;justify-content:space-between">
+        <div class="legend">
+          <div class="leg"><div class="leg-dot" style="background:var(--hit-dim);border:1px solid rgba(90,150,113,0.3)"></div><span>Kept</span></div>
+          <div class="leg"><div class="leg-dot" style="background:var(--bad-dim);border:1px solid rgba(194,97,97,0.3)"></div><span>Changed</span></div>
+        </div>
+        <button onclick="giveUp()" class="give-up-btn">Give up</button>
+      </div>
+    </div>`;
+
+  const wi = document.getElementById('wi');
+  if (wi) {
+    wi.addEventListener('input', updatePreview);
+    wi.addEventListener('keydown', e => { if (e.key === 'Enter') tryWord(); });
+  }
+}
+
+showHome();
+</script>
+</body>
+</html>

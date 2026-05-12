@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Magic Down</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,700;1,500&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg: #f5f3f7;
+  --surface: #ffffff;
+  --border: #ddd7e6;
+  --text: #312b3b;
+  --muted: #8b8396;
+  --dim: #ebe5f2;
+  --primary: #8755d4; /* Purple for magic */
+  --primary-dim: #f1ebfc;
+  --hit: #5a9671;
+  --hit-dim: #e8f2ec;
+  --bad: #c26161;
+  --bad-dim: #f7e6e6;
+  --shadow: 0 6px 16px rgba(135, 85, 212, 0.08);
+}
+body{background:var(--bg);color:var(--text);font-family:'Nunito',sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:2rem 1rem 5rem}
+header{text-align:center;margin-bottom:2.5rem}
+.logo{font-family:'Lora',serif;font-size:3rem;font-weight:700;letter-spacing:-0.02em;color:var(--primary);transition:opacity 0.2s; cursor:pointer;}
+.logo:hover{opacity:0.8;}
+.sub{font-size:0.8rem;color:var(--muted);letter-spacing:0.1em;margin-top:0.4rem;text-transform:uppercase;font-weight:700;}
+.game{width:100%;max-width:540px;display:flex;flex-direction:column;gap:1.5rem;}
+
+.chain-area {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.word-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0.8rem 1.2rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+.word-length {
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.8rem;
+  color:var(--muted);
+  min-width:30px;
+  text-align:right;
+  font-weight:700;
+}
+
+.letters {
+  display: flex;
+  gap: 6px;
+}
+
+.letter-box {
+  width: 38px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  font-size: 1.2rem;
+  border-radius: 8px;
+  background: var(--dim);
+  color: var(--text);
+  border: 1px solid var(--border);
+  text-transform: uppercase;
+}
+
+.letter-box.fixed {
+  background: var(--primary-dim);
+  color: var(--primary);
+  border-color: rgba(135, 85, 212, 0.3);
+}
+
+.letter-box.empty {
+  background: transparent;
+  border-style: dashed;
+  color: transparent;
+}
+
+.input-area {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.5rem;
+  position: relative;
+  box-shadow: var(--shadow);
+}
+
+.loading-overlay {
+  position:absolute;top:0;left:0;right:0;bottom:0;
+  background:rgba(255,255,255,0.85);border-radius:16px;
+  display:none;align-items:center;justify-content:center;
+  font-weight:800;color:var(--primary);z-index:10;backdrop-filter:blur(2px);
+}
+.loading-overlay.active {display:flex;}
+
+.instruction {
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin-bottom: 1.2rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.instruction strong {
+  color: var(--primary);
+  font-weight: 800;
+}
+
+.input-row {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.fixed-letter-disp {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  background: var(--primary-dim);
+  color: var(--primary);
+  border: 1px solid rgba(135, 85, 212, 0.3);
+  border-radius: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.4rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+#wi {
+  flex: 1;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.3rem;
+  font-weight: 700;
+  padding: 0.8rem 1rem;
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  outline: none;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition: all 0.2s;
+}
+#wi:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-dim);
+}
+#wi.err {
+  border-color: var(--bad);
+  background: var(--bad-dim);
+  animation: shake 0.3s ease;
+}
+
+.btn {
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+  font-size: 0.9rem;
+  padding: 0.8rem 1.4rem;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  letter-spacing: 0.04em;
+  transition: all 0.2s;
+}
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(135, 85, 212, 0.25);
+}
+.btn-primary:hover {
+  background: #7345b8;
+  transform: translateY(-1px);
+}
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.btn-secondary {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.btn-secondary:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  transform: translateY(-1px);
+}
+
+.action-row {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1rem;
+  align-items: center;
+}
+
+.err-msg {
+  font-size: 0.85rem;
+  color: var(--bad);
+  margin-top: 0.6rem;
+  min-height: 1.2em;
+  font-weight: 700;
+}
+
+.win-panel {
+  text-align: center;
+  padding: 2.5rem 1.5rem;
+  background: var(--surface);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+  animation: slideUp 0.4s ease;
+}
+.win-panel h2 {
+  font-family: 'Lora', serif;
+  font-size: 2.2rem;
+  color: var(--primary);
+  margin-bottom: 0.5rem;
+}
+.win-panel p {
+  color: var(--muted);
+  font-weight: 600;
+  margin-bottom: 2rem;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div style="position:absolute; top: 2rem; left: 2rem;">
+    <a href="index.html" style="text-decoration:none; color:var(--muted); font-weight:700; font-size:0.9rem; border:1px solid var(--border); padding:0.5rem 1rem; border-radius:8px; background:var(--surface);">← Hub</a>
+  </div>
+  <div class="logo">Magic Down</div>
+  <div class="sub">Normal Mode</div>
+</header>
+
+<div class="game" id="game">
+  <!-- Chain goes here -->
+  <div class="chain-area" id="chain-area"></div>
+
+  <!-- Input area goes here -->
+  <div class="input-area" id="input-area">
+    <div class="loading-overlay" id="loading-overlay">Checking dictionary...</div>
+    <div class="instruction" id="instruction"></div>
+    <div class="input-row">
+      <div class="fixed-letter-disp" id="fixed-letter"></div>
+      <input id="wi" type="text" autocomplete="off" autocorrect="off" spellcheck="false" />
+      <button class="btn btn-primary" onclick="submitWord()">Submit</button>
+    </div>
+    <div class="err-msg" id="errmsg"></div>
+    <div class="action-row">
+      <button class="btn btn-secondary" onclick="undoMove()" id="undo-btn">Undo Last</button>
+      <button class="btn btn-secondary" onclick="startGame()">Restart Game</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Seed 8-letter words that are common and have many possibilities
+const SEED_WORDS = [
+  "ABSOLUTE", "BASEBALL", "CAREFULS", "DAUGHTER", "ELEPHANT", 
+  "FESTIVAL", "GORGEOUS", "HOSPITAL", "INCIDENT", "JEALOUSY", 
+  "KANGAROO", "LANGUAGE", "MOUNTAIN", "NOTEBOOK", "OBSERVER", 
+  "PAINTING", "QUESTION", "REMEMBER", "SANDWICH", "TOMORROW", 
+  "UMBRELLA", "VACATION", "WOODLAND", "YOUTHFUL", "ZEPPELIN",
+  "ACCIDENT", "BACHELOR", "CABINETS", "DECISION", "ECONOMIC"
+];
+
+let chain = [];
+let isChecking = false;
+let initialInputAreaHtml = document.getElementById('input-area').innerHTML;
+
+function getRandomSeed() {
+  return SEED_WORDS[Math.floor(Math.random() * SEED_WORDS.length)];
+}
+
+function startGame() {
+  chain = [getRandomSeed()];
+  const inputArea = document.getElementById('input-area');
+  if (initialInputAreaHtml) {
+    inputArea.innerHTML = initialInputAreaHtml;
+  }
+  renderGame();
+}
+
+async function isValidWordAPI(word) {
+  try {
+    const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word}`);
+    return res.ok;
+  } catch(e) {
+    return true; // Fallback
+  }
+}
+
+function renderGame() {
+  const chainArea = document.getElementById('chain-area');
+  const inputArea = document.getElementById('input-area');
+  
+  // Render chain
+  let chainHtml = '';
+  chain.forEach(word => {
+    const letters = word.split('').map((l, i) => {
+      const isFixed = i === 0 && word !== chain[0]; // First letter is fixed (except seed)
+      return `<div class="letter-box ${isFixed ? 'fixed' : ''}">${l}</div>`;
+    }).join('');
+    
+    chainHtml += `
+      <div class="word-row">
+        <div class="word-length">${word.length}</div>
+        <div class="letters">${letters}</div>
+      </div>
+    `;
+  });
+  
+  const currentLength = chain[chain.length - 1].length;
+  const targetLength = currentLength - 1;
+  const fixedLetter = chain[chain.length - 1].slice(-1);
+  
+  if (targetLength < 3) {
+    // Win condition! (Down to length 3 is a win, so if target is 2, they won)
+    chainArea.innerHTML = chainHtml;
+    inputArea.innerHTML = `
+      <div class="win-panel">
+        <h2>Magic Complete!</h2>
+        <p>You successfully chained words down to 3 letters.</p>
+        <button class="btn btn-primary" onclick="startGame()">Play Again</button>
+      </div>
+    `;
+    return;
+  }
+  
+  // Show next empty row preview
+  let emptyLetters = `<div class="letter-box fixed">${fixedLetter}</div>`;
+  for(let i=1; i<targetLength; i++) {
+    emptyLetters += `<div class="letter-box empty"></div>`;
+  }
+  chainHtml += `
+    <div class="word-row" style="opacity: 0.6">
+      <div class="word-length">${targetLength}</div>
+      <div class="letters">${emptyLetters}</div>
+    </div>
+  `;
+  
+  chainArea.innerHTML = chainHtml;
+  
+  // Setup inputs
+  const instruction = document.getElementById('instruction');
+  const fixedLetterDisp = document.getElementById('fixed-letter');
+  const wi = document.getElementById('wi');
+  const undoBtn = document.getElementById('undo-btn');
+  
+  instruction.innerHTML = `Enter a valid <strong>${targetLength}-letter</strong> word starting with <strong>${fixedLetter.toUpperCase()}</strong>.`;
+  fixedLetterDisp.textContent = fixedLetter;
+  wi.value = '';
+  wi.maxLength = targetLength - 1; // Since first letter is fixed
+  wi.placeholder = '?'.repeat(targetLength - 1);
+  
+  undoBtn.disabled = chain.length <= 1;
+  undoBtn.style.opacity = chain.length <= 1 ? '0.5' : '1';
+  
+  setTimeout(() => wi.focus(), 50);
+}
+
+function showErr(msg) {
+  const e = document.getElementById('errmsg');
+  if(e) e.textContent = msg;
+}
+
+function flashErr() {
+  const wi = document.getElementById('wi');
+  if(!wi) return;
+  wi.classList.add('err');
+  setTimeout(() => wi.classList.remove('err'), 400);
+}
+
+async function submitWord() {
+  if (isChecking) return;
+  
+  const wi = document.getElementById('wi');
+  const currentLength = chain[chain.length - 1].length;
+  const targetLength = currentLength - 1;
+  const fixedLetter = chain[chain.length - 1].slice(-1).toUpperCase();
+  
+  const typed = wi.value.toUpperCase().trim();
+  const fullWord = fixedLetter + typed;
+  
+  if (fullWord.length !== targetLength) {
+    showErr(`Word must be exactly ${targetLength} letters long.`);
+    flashErr();
+    return;
+  }
+  
+  if (!/^[A-Z]+$/.test(fullWord)) {
+    showErr('Letters only.');
+    flashErr();
+    return;
+  }
+  
+  if (chain.includes(fullWord)) {
+    showErr('Word already used in this chain.');
+    flashErr();
+    return;
+  }
+  
+  isChecking = true;
+  document.getElementById('loading-overlay').classList.add('active');
+  wi.disabled = true;
+  
+  const isValid = await isValidWordAPI(fullWord);
+  
+  isChecking = false;
+  document.getElementById('loading-overlay').classList.remove('active');
+  wi.disabled = false;
+  
+  if (!isValid) {
+    showErr(`"${fullWord}" not recognized in dictionary.`);
+    flashErr();
+    wi.focus();
+    return;
+  }
+  
+  showErr('');
+  chain.push(fullWord);
+  renderGame();
+}
+
+function undoMove() {
+  if (chain.length > 1) {
+    chain.pop();
+    renderGame();
+  }
+}
+
+// Enter key submit
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.id === 'wi') {
+    submitWord();
+  }
+});
+
+// Start initially
+startGame();
+</script>
+</body>
+</html>
