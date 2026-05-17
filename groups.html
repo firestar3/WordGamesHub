@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Groups</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,700;1,500&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg: #f5f3f7;
+  --surface: #ffffff;
+  --border: #ddd7e6;
+  --text: #312b3b;
+  --muted: #8b8396;
+  --dim: #ebe5f2;
+  --primary: #10b981; /* Green */
+  --primary-dim: #d1fae5;
+  --hit: #5a9671;
+  --bad: #c26161;
+  --shadow: 0 6px 16px rgba(16, 185, 129, 0.08);
+  
+  --cat-0: #a3e635; /* Green - Easy */
+  --cat-1: #fde047; /* Yellow - Medium */
+  --cat-2: #fb923c; /* Orange - Hard */
+  --cat-3: #f87171; /* Red - Challenge */
+  --cat-4: #60a5fa; /* Blue - Extreme */
+}
+body{
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Nunito', sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2rem 1rem 5rem;
+}
+header{
+  text-align: center;
+  margin-bottom: 2rem;
+  margin-top: 2rem;
+}
+.logo{
+  font-family: 'Lora', serif;
+  font-size: 3rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.sub{
+  font-size: 0.85rem;
+  color: var(--muted);
+  letter-spacing: 0.2em;
+  margin-top: 0.4rem;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.hub-btn {
+  position: absolute;
+  top: 2rem;
+  left: 2rem;
+  text-decoration: none;
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 0.9rem;
+  border: 1px solid var(--border);
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  background: var(--surface);
+  transition: all 0.2s;
+}
+.hub-btn:hover {
+  color: var(--text);
+  border-color: var(--muted);
+}
+
+.game-container {
+  width: 100%;
+  max-width: 600px;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.solved-area {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.solved-row {
+  width: 100%;
+  padding: 1.5rem;
+  border-radius: 12px;
+  text-align: center;
+  animation: slideDown 0.3s ease;
+  color: #1f2937;
+}
+.solved-title {
+  font-weight: 800;
+  text-transform: uppercase;
+  font-size: 1.1rem;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.3rem;
+}
+.solved-words {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.tile {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-weight: 800;
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.15s;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+  padding: 0.5rem;
+  word-wrap: break-word;
+}
+.tile:hover {
+  background: var(--dim);
+}
+.tile.selected {
+  background: var(--text);
+  color: #fff;
+  border-color: var(--text);
+  transform: scale(0.95);
+}
+
+.controls {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  margin-top: 1.5rem;
+}
+.btn {
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+  font-size: 0.95rem;
+  padding: 0.8rem 1.5rem;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.2s;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.btn:hover {
+  background: var(--dim);
+}
+.btn.primary {
+  background: var(--text);
+  color: #fff;
+  border-color: var(--text);
+}
+.btn.primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.mistakes-wrap {
+  text-align: center;
+  margin-top: 2rem;
+  font-weight: 700;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.mistake-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: opacity 0.3s;
+}
+.mistake-dot.lost {
+  opacity: 0.2;
+}
+
+.msg-box {
+  position: fixed;
+  top: 80px;
+  background: var(--text);
+  color: #fff;
+  padding: 1rem 2rem;
+  border-radius: 12px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+  z-index: 100;
+}
+.msg-box.show {
+  opacity: 1;
+}
+
+@keyframes slideDown{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.shake { animation: shake 0.3s ease; }
+
+.end-panel {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 2.5rem;
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  text-align: center;
+  margin-top: 1rem;
+}
+.end-panel h2 {
+  font-size: 2rem;
+  margin-bottom: 0.5rem;
+}
+.end-panel p {
+  color: var(--muted);
+  font-weight: 600;
+  margin-bottom: 1.5rem;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <a href="index.html" class="hub-btn">← Hub</a>
+  <div class="logo">Groups</div>
+  <div class="sub">Find the connections</div>
+</header>
+
+<div id="toast" class="msg-box"></div>
+
+<div class="game-container" id="game-wrap">
+  <div class="solved-area" id="solved-area"></div>
+  <div class="grid" id="grid"></div>
+  
+  <div class="mistakes-wrap" id="mistakes-wrap">
+    Mistakes remaining: 
+    <div id="dots" style="display:flex; gap:6px;"></div>
+  </div>
+
+  <div class="controls">
+    <button class="btn" onclick="deselectAll()">Deselect All</button>
+    <button class="btn primary" id="submit-btn" onclick="submitGuess()" disabled>Submit</button>
+  </div>
+</div>
+
+<div class="end-panel" id="end-panel">
+  <h2 id="end-title">You Won!</h2>
+  <p id="end-desc">Great job finding all the groups.</p>
+  <button class="btn primary" onclick="startRandomGame()">Play Another Board</button>
+</div>
+
+<script>
+const BOARDS = [
+  {
+    id: 1,
+    categories: [
+      { name: "TREES", level: 0, words: ["CEDAR", "MAPLE", "OAK", "PINE"] },
+      { name: "AIRLINES", level: 1, words: ["BOEING", "UNITED", "ALASKA", "AMERICAN"] },
+      { name: "COMPANIES", level: 2, words: ["APPLE", "SHELL", "VANS", "HERMES"] },
+      { name: "SHADES OF BLACK", level: 3, words: ["JET", "ONYX", "RAVEN", "SABLE"] },
+      { name: "PARTS OF A TOOTH", level: 4, words: ["CROWN", "BRIDGE", "ROOT", "TRUNK"] }
+    ]
+  },
+  {
+    id: 2,
+    categories: [
+      { name: "INSECTS", level: 0, words: ["ANT", "BEETLE", "MANTIS", "MOSQUITO"] },
+      { name: "SWIMMING STROKES", level: 1, words: ["BACK", "BREAST", "BUTTERFLY", "CRAWL"] },
+      { name: "CHESS MOVES", level: 2, words: ["CAPTURE", "CASTLE", "CHECK", "PROMOTE"] },
+      { name: "POKER ACTIONS", level: 3, words: ["BLUFF", "CALL", "FOLD", "RAISE"] },
+      { name: "WAYS TO YIELD", level: 4, words: ["CAVE", "CONCEDE", "SUBMIT", "SURRENDER"] }
+    ]
+  },
+  {
+    id: 3,
+    categories: [
+      { name: "GOLF CLUBS", level: 0, words: ["DRIVER", "IRON", "PUTTER", "WEDGE"] },
+      { name: "SUITS IN CARDS", level: 1, words: ["CLUB", "DIAMOND", "HEART", "SPADE"] },
+      { name: "INTERNAL ORGANS", level: 2, words: ["COLON", "KIDNEY", "LIVER", "LUNG"] },
+      { name: "PUNCTUATION MARKS", level: 3, words: ["COMMA", "DASH", "PERIOD", "QUOTE"] },
+      { name: "PREFIX FOR 'BOARD'", level: 4, words: ["KEY", "SKATE", "SNOW", "SURF"] }
+    ]
+  }
+];
+
+let currentBoard = null;
+let activeWords = [];
+let solvedCategories = [];
+let selectedIndices = [];
+let mistakes = 0;
+const MAX_MISTAKES = 4;
+
+function startRandomGame() {
+  currentBoard = BOARDS[Math.floor(Math.random() * BOARDS.length)];
+  
+  activeWords = [];
+  currentBoard.categories.forEach(cat => {
+    cat.words.forEach(w => activeWords.push({ word: w, cat: cat }));
+  });
+  
+  shuffleArray(activeWords);
+  solvedCategories = [];
+  selectedIndices = [];
+  mistakes = 0;
+  
+  document.getElementById('end-panel').style.display = 'none';
+  document.getElementById('game-wrap').style.display = 'flex';
+  
+  render();
+}
+
+function shuffleArray(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+}
+
+function deselectAll() {
+  selectedIndices = [];
+  render();
+}
+
+function toggleSelect(index) {
+  const pos = selectedIndices.indexOf(index);
+  if (pos !== -1) {
+    selectedIndices.splice(pos, 1);
+  } else {
+    if (selectedIndices.length < 4) {
+      selectedIndices.push(index);
+    }
+  }
+  render();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function submitGuess() {
+  if (selectedIndices.length !== 4) return;
+  
+  const guessCats = selectedIndices.map(i => activeWords[i].cat);
+  
+  // Check if all 4 belong to the same category
+  const isMatch = guessCats.every(c => c.name === guessCats[0].name);
+  
+  if (isMatch) {
+    const solvedCat = guessCats[0];
+    solvedCategories.push(solvedCat);
+    
+    // Remove from active
+    activeWords = activeWords.filter(aw => aw.cat.name !== solvedCat.name);
+    selectedIndices = [];
+    
+    if (activeWords.length === 0) {
+      setTimeout(() => endGame(true), 500);
+    }
+    render();
+  } else {
+    showToast("Incorrect.");
+    
+    // Shake animation
+    const grid = document.getElementById('grid');
+    grid.classList.add('shake');
+    setTimeout(() => grid.classList.remove('shake'), 300);
+    
+    mistakes++;
+    render();
+    
+    if (mistakes >= MAX_MISTAKES) {
+      setTimeout(() => endGame(false), 500);
+    }
+  }
+}
+
+function endGame(won) {
+  document.getElementById('game-wrap').style.display = 'none';
+  const ep = document.getElementById('end-panel');
+  ep.style.display = 'flex';
+  
+  const title = document.getElementById('end-title');
+  const desc = document.getElementById('end-desc');
+  
+  if (won) {
+    title.textContent = "Perfect!";
+    title.style.color = "var(--hit)";
+    desc.textContent = "You successfully found all groups.";
+  } else {
+    title.textContent = "Game Over";
+    title.style.color = "var(--bad)";
+    desc.textContent = "You ran out of mistakes!";
+  }
+}
+
+function render() {
+  const grid = document.getElementById('grid');
+  const solvedArea = document.getElementById('solved-area');
+  const btn = document.getElementById('submit-btn');
+  const dots = document.getElementById('dots');
+  
+  // Render Solved
+  solvedArea.innerHTML = '';
+  solvedCategories.forEach(cat => {
+    const div = document.createElement('div');
+    div.className = 'solved-row';
+    div.style.backgroundColor = `var(--cat-${cat.level})`;
+    div.innerHTML = `
+      <div class="solved-title">${cat.name}</div>
+      <div class="solved-words">${cat.words.join(', ')}</div>
+    `;
+    solvedArea.appendChild(div);
+  });
+  
+  // Render Active
+  grid.innerHTML = '';
+  activeWords.forEach((aw, i) => {
+    const div = document.createElement('div');
+    div.className = `tile ${selectedIndices.includes(i) ? 'selected' : ''}`;
+    div.textContent = aw.word;
+    div.onclick = () => toggleSelect(i);
+    grid.appendChild(div);
+  });
+  
+  // Render Mistakes
+  let dotHtml = '';
+  for(let i=0; i<MAX_MISTAKES; i++) {
+    dotHtml += `<div class="mistake-dot ${i < mistakes ? 'lost' : ''}"></div>`;
+  }
+  dots.innerHTML = dotHtml;
+  
+  btn.disabled = selectedIndices.length !== 4;
+}
+
+startRandomGame();
+</script>
+</body>
+</html>
